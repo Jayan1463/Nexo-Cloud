@@ -44,7 +44,7 @@ if (!admin.apps.length) {
 const getDb = () => {
   const app = admin.app();
   const dbId = process.env.FIREBASE_DATABASE_ID || firebaseConfig.firestoreDatabaseId;
-  if (dbId) {
+  if (dbId && dbId !== "(default)") {
     return getFirestore(app, dbId);
   }
   return getFirestore(app);
@@ -222,15 +222,30 @@ async function startServer() {
 
   // Email Invitation Endpoint
   app.post("/api/invite", async (req, res) => {
-    const { email, orgId, role, invitedBy } = req.body;
+    const { email, orgId, role } = req.body;
     if (!email || !orgId) {
       return res.status(400).json({ error: "Email and orgId are required" });
     }
-    if (!invitedBy || typeof invitedBy !== "string") {
-      return res.status(400).json({ error: "invitedBy is required" });
+    const authHeader = req.headers.authorization || "";
+    if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Unauthorized" });
     }
 
     try {
+      const decoded = await admin.auth().verifyIdToken(authHeader.slice("Bearer ".length).trim());
+      const invitedBy = decoded.uid;
+      const orgRef = db.collection("organizations").doc(String(orgId));
+      const orgSnap = await orgRef.get();
+      if (!orgSnap.exists) {
+        return res.status(404).json({ error: "Organization not found" });
+      }
+      const inviterMemberSnap = await orgRef.collection("members").doc(invitedBy).get();
+      const inviterRole = String(inviterMemberSnap.data()?.role || "");
+      const canInvite = String(orgSnap.data()?.ownerId || "") === invitedBy || inviterRole === "admin";
+      if (!canInvite) {
+        return res.status(403).json({ error: "Only owner/admin can send invites" });
+      }
+
       const normalizedEmail = String(email).trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
         return res.status(400).json({ error: "Invalid email format" });
@@ -246,7 +261,7 @@ async function startServer() {
       const appUrl = (process.env.APP_URL || `${protocol}://${host || "localhost:3000"}`).replace(/\/$/, "");
 
       // 1. Create invite in Firestore
-      const inviteRef = db.collection("organizations").doc(orgId).collection("invites").doc();
+      const inviteRef = orgRef.collection("invites").doc();
       const inviteLink = `${appUrl}/accept-invite?orgId=${encodeURIComponent(orgId)}&inviteId=${encodeURIComponent(inviteRef.id)}&token=${encodeURIComponent(token)}`;
       const inviteData = {
         id: inviteRef.id,
@@ -262,7 +277,6 @@ async function startServer() {
       await inviteRef.set(inviteData);
 
       // 2. Send email via Resend when configured
-      const orgSnap = await db.collection("organizations").doc(orgId).get();
       const orgName = orgSnap.exists ? (orgSnap.data()?.name || "your organization") : "your organization";
       const fromEmail = process.env.INVITE_FROM_EMAIL || "Nexo Cloud <onboarding@resend.dev>";
       const resendApiKey = process.env.RESEND_API_KEY;

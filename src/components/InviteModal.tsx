@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { X, Mail, Shield, Loader2, Check } from 'lucide-react';
-import { db, collection, addDoc, serverTimestamp } from '../firebase';
 import { useAppStore } from '../store';
 import { cn } from '../lib/utils';
 
@@ -17,14 +16,17 @@ export const InviteModal = ({ isOpen, onClose }: { isOpen: boolean, onClose: () 
 
     setLoading(true);
     try {
+      const idToken = await user.getIdToken();
       const response = await fetch('/api/invite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           email,
           orgId: currentOrgId,
           role,
-          invitedBy: user.uid
         })
       });
 
