@@ -302,16 +302,19 @@ export const Settings = () => {
 
     setLoading(true);
     try {
+      const idToken = await user.getIdToken();
       const results = await Promise.all(
         rowsToInvite.map(async (row) => {
           const response = await fetch('/api/invite', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
             body: JSON.stringify({
               orgId: currentOrgId,
               email: row.email,
               role: row.role,
-              invitedBy: user.uid,
             }),
           });
           if (!response.ok) {

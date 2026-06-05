@@ -297,15 +297,7 @@ export const Dashboard = () => {
               <CostBar label="Networking Fabric" percentage={10} color="bg-purple-500" />
             </div>
 
-            <div className="pt-8 border-t border-zinc-200 dark:border-white/5 flex items-center justify-between">
-              <div className="flex -space-x-3">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="w-8 h-8 rounded-full bg-zinc-800 border-2 border-zinc-900 flex items-center justify-center overflow-hidden">
-                    <img src={`https://picsum.photos/seed/user${i}/32/32`} alt="User" referrerPolicy="no-referrer" />
-                  </div>
-                ))}
-                <div className="w-8 h-8 rounded-full bg-emerald-500 border-2 border-zinc-900 flex items-center justify-center text-[10px] font-black text-zinc-950">+5</div>
-              </div>
+            <div className="pt-8 border-t border-zinc-200 dark:border-white/5 flex items-center justify-end">
               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Shared with 8 team members</p>
             </div>
           </div>
