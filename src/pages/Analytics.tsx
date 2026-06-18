@@ -21,6 +21,7 @@ import { cn } from '../lib/utils';
 import { collection, query, orderBy, limit, onSnapshot, db, where, handleFirestoreError, OperationType } from '../firebase';
 import { Server as ServerType, ServerMetric } from '../types';
 import { useAppStore } from '../store';
+import { cpuValue, memoryValue, networkValue, diskValue, metricDate } from '../lib/metrics';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const Analytics = () => {
@@ -28,6 +29,7 @@ export const Analytics = () => {
   const [cpuData, setCpuData] = useState<any[]>([]);
   const [memData, setMemData] = useState<any[]>([]);
   const [netData, setNetData] = useState<any[]>([]);
+  const [diskData, setDiskData] = useState<any[]>([]);
   const [servers, setServers] = useState<ServerType[]>([]);
   const [selectedServerId, setSelectedServerId] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
@@ -68,16 +70,20 @@ export const Analytics = () => {
       const metrics = snapshot.docs.map(doc => doc.data() as ServerMetric).reverse();
       
       setCpuData(metrics.map(m => ({ 
-        timestamp: typeof m.timestamp === 'string' ? new Date(m.timestamp) : (m.timestamp as any).toDate(), 
-        value: m.cpu 
+        timestamp: metricDate(m.timestamp), 
+        value: cpuValue(m) 
       })));
       setMemData(metrics.map(m => ({ 
-        timestamp: typeof m.timestamp === 'string' ? new Date(m.timestamp) : (m.timestamp as any).toDate(), 
-        value: m.memory 
+        timestamp: metricDate(m.timestamp), 
+        value: memoryValue(m) 
       })));
       setNetData(metrics.map(m => ({ 
-        timestamp: typeof m.timestamp === 'string' ? new Date(m.timestamp) : (m.timestamp as any).toDate(), 
-        value: m.network 
+        timestamp: metricDate(m.timestamp), 
+        value: networkValue(m) 
+      })));
+      setDiskData(metrics.map(m => ({ 
+        timestamp: metricDate(m.timestamp), 
+        value: diskValue(m) 
       })));
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, `servers/${selectedServerId}/metrics`);
@@ -177,7 +183,7 @@ export const Analytics = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <motion.div variants={item}>
               <MetricChart 
-                data={cpuData} 
+                data={diskData} 
                 type="cpu" 
                 title="Processor Load" 
                 color="#10b981" 

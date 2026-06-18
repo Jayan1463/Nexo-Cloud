@@ -4,6 +4,7 @@ import {
   BarChart3, 
   FileText, 
   Bell, 
+  Flame,
   DollarSign, 
   Settings,
   LogOut,
@@ -25,6 +26,7 @@ const menuItems = [
   { icon: BarChart3, label: 'Analytics', id: 'analytics' },
   { icon: FileText, label: 'Logs', id: 'logs' },
   { icon: Bell, label: 'Alerts', id: 'alerts' },
+  { icon: Flame, label: 'Incidents', id: 'incidents' },
   { icon: DollarSign, label: 'Cost Intelligence', id: 'cost' },
   { icon: Settings, label: 'Settings', id: 'settings' },
 ];

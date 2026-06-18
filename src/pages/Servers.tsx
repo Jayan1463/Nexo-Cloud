@@ -38,6 +38,7 @@ import {
 import { useAppStore } from '../store';
 import { Server, ServerMetric } from '../types';
 import { cn } from '../lib/utils';
+import { cpuValue, memoryValue, networkValue } from '../lib/metrics';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const Servers = () => {
@@ -73,7 +74,7 @@ export const Servers = () => {
 
   const handleAddServer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentProjectId || !newServerName) return;
+    if (!currentOrgId || !currentProjectId || !newServerName) return;
 
     const serverId = Math.random().toString(36).substring(2, 15);
     const apiKey = 'nx_' + Math.random().toString(36).substring(2, 32);
@@ -88,6 +89,7 @@ export const Servers = () => {
     const serverRef = doc(db, 'servers', serverId);
     const newServer: Server = {
       id: serverId,
+      orgId: currentOrgId,
       projectId: currentProjectId,
       name: newServerName,
       apiKey: apiKey,
@@ -328,103 +330,31 @@ export const Servers = () => {
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">1. Install Nexo Agent</p>
-                          <span className="text-[10px] font-bold text-zinc-400">Node.js required</span>
+                          <span className="text-[10px] font-bold text-zinc-400">Linux, Windows, Docker, Node.js</span>
                         </div>
                         <div className="bg-zinc-950 p-4 rounded-xl font-mono text-xs text-emerald-500 border border-white/5 flex items-center justify-between group">
-                          <code className="font-bold">npm install systeminformation axios</code>
-                          <button onClick={() => copyToClipboard('npm install systeminformation axios')} className="opacity-0 group-hover:opacity-100 transition-opacity">
+                          <code className="font-bold">NEXO_API_KEY={generatedConfig.apiKey} NEXO_SERVER_ID={generatedConfig.id} ./install.sh</code>
+                          <button onClick={() => copyToClipboard(`NEXO_API_KEY=${generatedConfig.apiKey} NEXO_SERVER_ID=${generatedConfig.id} ./install.sh`)} className="opacity-0 group-hover:opacity-100 transition-opacity">
                             <Copy className="w-4 h-4 text-zinc-500 hover:text-white" />
                           </button>
                         </div>
                       </div>
 
                       <div className="space-y-3">
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">2. Deploy Agent Script</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">2. Agent Runtime Command</p>
                         <div className="bg-zinc-950 p-4 rounded-xl font-mono text-[10px] text-emerald-500 border border-white/5 relative group">
                           <pre className="overflow-x-auto max-h-40 no-scrollbar font-bold leading-relaxed">
-{`const si = require('systeminformation');
-const axios = require('axios');
-
-const API_KEY = '${generatedConfig.apiKey}';
-const SERVER_ID = '${generatedConfig.id}';
-const API_URL = '${window.location.origin}/api/metrics';
-
-async function collectAndSend() {
-  try {
-    const [cpu, mem, net, fs] = await Promise.all([
-      si.currentLoad(),
-      si.mem(),
-      si.networkStats(),
-      si.fsSize()
-    ]);
-
-    const metrics = {
-      serverId: SERVER_ID,
-      cpu: Math.round(cpu.currentLoad),
-      memory: Math.round((mem.active / mem.total) * 100),
-      network: Math.round((net[0].rx_sec + net[0].tx_sec) / 1024),
-      disk: Math.round(fs[0].use),
-      timestamp: new Date().toISOString()
-    };
-
-    await axios.post(API_URL, metrics, {
-      headers: {
-        'Authorization': \`Bearer \${API_KEY}\`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    console.log(\`[\${new Date().toLocaleTimeString()}] Metrics sent: CPU \${metrics.cpu}% | MEM \${metrics.memory}%\`);
-  } catch (error) {
-    console.error(\`❌ Error: \`, error.message);
-  }
-}
-
-setInterval(collectAndSend, 5000);
-collectAndSend();`}
+{`NEXO_API_URL='${window.location.origin}'
+NEXO_API_KEY='${generatedConfig.apiKey}'
+NEXO_SERVER_ID='${generatedConfig.id}'
+node agents/nexo-agent.js`}
                           </pre>
                           <button 
                             onClick={() => {
-                              const script = `const si = require('systeminformation');
-const axios = require('axios');
-
-const API_KEY = '${generatedConfig.apiKey}';
-const SERVER_ID = '${generatedConfig.id}';
-const API_URL = '${window.location.origin}/api/metrics';
-
-async function collectAndSend() {
-  try {
-    const [cpu, mem, net, fs] = await Promise.all([
-      si.currentLoad(),
-      si.mem(),
-      si.networkStats(),
-      si.fsSize()
-    ]);
-
-    const metrics = {
-      serverId: SERVER_ID,
-      cpu: Math.round(cpu.currentLoad),
-      memory: Math.round((mem.active / mem.total) * 100),
-      network: Math.round((net[0].rx_sec + net[0].tx_sec) / 1024),
-      disk: Math.round(fs[0].use),
-      timestamp: new Date().toISOString()
-    };
-
-    await axios.post(API_URL, metrics, {
-      headers: {
-        'Authorization': \`Bearer \${API_KEY}\`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    console.log(\`[\${new Date().toLocaleTimeString()}] Metrics sent: CPU \${metrics.cpu}% | MEM \${metrics.memory}%\`);
-  } catch (error) {
-    console.error(\`❌ Error: \`, error.message);
-  }
-}
-
-setInterval(collectAndSend, 5000);
-collectAndSend();`;
+                              const script = `NEXO_API_URL='${window.location.origin}'
+NEXO_API_KEY='${generatedConfig.apiKey}'
+NEXO_SERVER_ID='${generatedConfig.id}'
+node agents/nexo-agent.js`;
                               copyToClipboard(script);
                             }} 
                             className="absolute right-4 top-4 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -783,14 +713,14 @@ const ServerCard = ({ server, onDelete, onSelect }: { server: Server, onDelete: 
       <div className="space-y-10 flex-1 relative z-10">
         <div className="flex items-center justify-around py-4 bg-zinc-50/50 dark:bg-zinc-950/30 rounded-[2rem] border border-zinc-100 dark:border-white/5">
           <Gauge 
-            value={isOnline ? (latestMetric?.cpu || 0) : 0} 
+            value={isOnline ? cpuValue(latestMetric) : 0} 
             label="CPU Load" 
             color="#10b981" 
             icon={Activity}
           />
           <div className="w-px h-12 bg-zinc-200 dark:bg-white/10" />
           <Gauge 
-            value={isOnline ? (latestMetric?.memory || 0) : 0} 
+            value={isOnline ? memoryValue(latestMetric) : 0} 
             label="Memory" 
             color="#3b82f6" 
             icon={Shield}
@@ -803,7 +733,7 @@ const ServerCard = ({ server, onDelete, onSelect }: { server: Server, onDelete: 
             <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Network Throughput</span>
           </div>
           <span className="text-sm font-black text-zinc-900 dark:text-white tracking-tight">
-            {isOnline ? `${latestMetric?.network.toFixed(1)} MB/s` : '--'}
+            {isOnline ? `${networkValue(latestMetric).toFixed(1)} MB/s` : '--'}
           </span>
         </div>
       </div>

@@ -31,8 +31,10 @@ import { Servers } from './pages/Servers';
 import { Analytics } from './pages/Analytics';
 import { Logs } from './pages/Logs';
 import { Alerts } from './pages/Alerts';
+import { Incidents } from './pages/Incidents';
 import { Cost } from './pages/Cost';
 import { Settings } from './pages/Settings';
+import { StatusPage } from './pages/StatusPage';
 import { 
   Zap, 
   ShieldCheck, 
@@ -65,6 +67,10 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [theme]);
+
+  if (window.location.pathname === '/status') {
+    return <StatusPage />;
+  }
 
   useEffect(() => {
     inviteHandledRef.current = false;
@@ -308,6 +314,7 @@ export default function App() {
             {activeTab === 'analytics' && <Analytics />}
             {activeTab === 'logs' && <Logs />}
             {activeTab === 'alerts' && <Alerts />}
+            {activeTab === 'incidents' && <Incidents />}
             {activeTab === 'cost' && <Cost />}
             {activeTab === 'settings' && <Settings />}
           </motion.div>

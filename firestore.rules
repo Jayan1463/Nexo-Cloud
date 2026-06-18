@@ -195,13 +195,35 @@ service cloud.firestore {
     match /projects/{projectId}/alerts/{alertId} {
       allow read: if isProjectInUserOrg(projectId);
       allow create: if isProjectInUserOrg(projectId) && isValidAlert(request.resource.data) && request.resource.data.projectId == projectId;
-      allow update: if isProjectInUserOrg(projectId) && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow update: if isProjectInUserOrg(projectId) && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedBy', 'acknowledgedAt', 'resolvedBy', 'resolvedAt']));
       allow delete: if isProjectInUserOrg(projectId);
     }
 
     match /projects/{projectId}/logs/{logId} {
       allow read: if isProjectInUserOrg(projectId);
       allow create: if isProjectInUserOrg(projectId) && isValidLog(request.resource.data) && request.resource.data.projectId == projectId;
+    }
+
+    match /projects/{projectId}/logGroups/{groupId} {
+      allow read: if isProjectInUserOrg(projectId);
+      allow write: if false;
+    }
+
+    match /projects/{projectId}/alertRules/{ruleId} {
+      allow read: if isProjectInUserOrg(projectId);
+      allow create, update, delete: if isProjectInUserOrg(projectId);
+    }
+
+    match /projects/{projectId}/metricSnapshots/{snapshotId} {
+      allow read: if isProjectInUserOrg(projectId);
+      allow write: if false;
+    }
+
+    match /projects/{projectId}/incidents/{incidentId} {
+      allow read: if isProjectInUserOrg(projectId);
+      allow create: if isProjectInUserOrg(projectId) && request.resource.data.projectId == projectId;
+      allow update: if isProjectInUserOrg(projectId);
+      allow delete: if isProjectInUserOrg(projectId);
     }
 
     match /projects/{projectId}/integrations/{integrationId} {
@@ -248,6 +270,16 @@ service cloud.firestore {
       allow read: if isAuthenticated() && request.auth.uid == resource.data.recipientUserId;
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && request.auth.uid == resource.data.recipientUserId;
+    }
+
+    match /statusComponents/{componentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /publicIncidents/{incidentId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

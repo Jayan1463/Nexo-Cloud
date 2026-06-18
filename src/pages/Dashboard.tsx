@@ -16,6 +16,7 @@ import {
 import { collection, query, orderBy, limit, onSnapshot, db, where, handleFirestoreError, OperationType } from '../firebase';
 import { Metric, Alert, Server as ServerType, ServerMetric } from '../types';
 import { cn } from '../lib/utils';
+import { cpuValue, memoryValue, networkValue, metricDate } from '../lib/metrics';
 import { motion } from 'framer-motion';
 import { InviteModal } from '../components/InviteModal';
 import { useAppStore } from '../store';
@@ -100,24 +101,17 @@ export const Dashboard = () => {
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const metrics = snapshot.docs.map(doc => doc.data() as ServerMetric).reverse();
       
-      const formatTimestamp = (ts: any) => {
-        if (ts instanceof Date) return ts;
-        if (typeof ts === 'string') return new Date(ts);
-        if (ts?.toDate) return ts.toDate();
-        return new Date();
-      };
-
       setCpuData(metrics.map(m => ({ 
-        timestamp: formatTimestamp(m.timestamp), 
-        value: m.cpu 
+        timestamp: metricDate(m.timestamp), 
+        value: cpuValue(m) 
       })));
       setMemData(metrics.map(m => ({ 
-        timestamp: formatTimestamp(m.timestamp), 
-        value: m.memory 
+        timestamp: metricDate(m.timestamp), 
+        value: memoryValue(m) 
       })));
       setNetData(metrics.map(m => ({ 
-        timestamp: formatTimestamp(m.timestamp), 
-        value: m.network 
+        timestamp: metricDate(m.timestamp), 
+        value: networkValue(m) 
       })));
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, selectedServerId === 'all' ? 'metrics' : `servers/${selectedServerId}/metrics`);
