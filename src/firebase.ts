@@ -10,10 +10,14 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
+import { getAnalytics, isSupported } from 'firebase/analytics';
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, onSnapshot, orderBy, limit, addDoc, serverTimestamp, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
+export const analytics = isSupported()
+  .then((supported) => (supported ? getAnalytics(app) : null))
+  .catch(() => null);
 export const db = firebaseConfig.firestoreDatabaseId === '(default)'
   ? getFirestore(app)
   : getFirestore(app, firebaseConfig.firestoreDatabaseId);

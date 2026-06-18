@@ -1,10 +1,10 @@
 {
-  "projectId": "nexo-cloud-sm",
-  "appId": "1:367838873329:web:d195008a3d88363ef88b50",
-  "apiKey": "AIzaSyBn9tWY_u0ggItd-zXmTRZsNbUAgBmdtbc",
-  "authDomain": "nexo-cloud-sm.firebaseapp.com",
+  "projectId": "nexo-cloud-server",
+  "appId": "1:326215350518:web:ec703845b2ca35515ad4d7",
+  "apiKey": "AIzaSyA-DEZT3-L9JGWtfKLcplMAmmM7EW0BKt4",
+  "authDomain": "nexo-cloud-server.firebaseapp.com",
   "firestoreDatabaseId": "(default)",
-  "storageBucket": "nexo-cloud-sm.firebasestorage.app",
-  "messagingSenderId": "367838873329",
-  "measurementId": "G-097PHXLW30"
+  "storageBucket": "nexo-cloud-server.firebasestorage.app",
+  "messagingSenderId": "326215350518",
+  "measurementId": "G-M72WJVYMQP"
 }
